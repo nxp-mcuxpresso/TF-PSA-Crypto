@@ -47,6 +47,10 @@
 #include "ele_hseb_crypto_composites.h"
 #endif
 
+#if defined(PSA_CRYPTO_DRIVER_CC3XX)
+#include "cc3xx_crypto_primitives_private.h"
+#endif
+
 #if defined(MBEDTLS_TEST_LIBTESTDRIVER1)
 #if defined(TF_PSA_CRYPTO_TEST_LIBTESTDRIVER1)
 #include "mbedtls/private/libtestdriver1-crypto_builtin_composites.h"
@@ -152,6 +156,9 @@ typedef union {
 #if defined(PSA_CRYPTO_DRIVER_ELE_HSEB)
     ele_hseb_transparent_mac_operation_t transparent_ele_hseb_driver_ctx;
 #endif
+#if defined(PSA_CRYPTO_DRIVER_CC3XX)
+    cc3xx_mac_operation_t cc3xx_driver_ctx;
+#endif
 } psa_driver_mac_context_t;
 
 typedef union {
@@ -166,6 +173,9 @@ typedef union {
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
     els_pkc_transparent_aead_operation_t els_pkc_driver_ctx;
 #endif
+#if defined(PSA_CRYPTO_DRIVER_CC3XX)
+    cc3xx_aead_operation_t cc3xx_driver_ctx;
+#endif /* PSA_CRYPTO_DRIVER_CC3XX */
 } psa_driver_aead_context_t;
 
 typedef union {
