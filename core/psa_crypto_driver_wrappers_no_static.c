@@ -29,35 +29,29 @@
 #if defined(MBEDTLS_PSA_CRYPTO_C)
 
 /* BEGIN-driver headers */
-/* Headers for mbedtls_test opaque driver */
+/* Headers for mbedtls_test driver */
 #if defined(PSA_CRYPTO_DRIVER_TEST)
 #include "test/drivers/test_driver.h"
 
 #endif
-/* Headers for mbedtls_test transparent driver */
-#if defined(PSA_CRYPTO_DRIVER_TEST)
-#include "test/drivers/test_driver.h"
-
-#endif
-/* Headers for p256 transparent driver */
+/* Headers for p256 driver */
 #if defined(MBEDTLS_PSA_P256M_DRIVER_ENABLED)
 #include "../drivers/p256-m/p256-m_driver_entrypoints.h"
 
 #endif
-/* Headers for els_pkc opaque driver */
+/* Headers for els_pkc driver */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
 #include "els_pkc_driver.h"
 
 #endif
-/* Headers for els_pkc transparent driver */
-#if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
-#include "els_pkc_driver.h"
-
-#endif
-
 /* Headers for ele_s4xx driver */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
 #include "ele_s4xx.h"
+#endif
+/* Headers for caam  driver */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+#include "caam.h"
+
 #endif
 
 /* Include TF-M builtin key driver */
@@ -102,7 +96,15 @@ enum {
     PSA_CRYPTO_CC3XX_DRIVER_ID,
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
 	ELE_S4XX_OPAQUE_DRIVER_ID,
-	ELE_S4XX_TRANSPARENT_DRIVER_ID
+	ELE_S4XX_TRANSPARENT_DRIVER_ID,
+	SGI_TRANSPARENT_DRIVER_ID,
+	PKC_TRANSPARENT_DRIVER_ID,
+	CAAM_OPAQUE_DRIVER_ID,
+	CAAM_TRANSPARENT_DRIVER_ID,
+	ELS_PKC_OPAQUE_DRIVER_ID,
+	ELS_PKC_TRANSPARENT_DRIVER_ID,
+	HASHCRYPT_TRANSPARENT_DRIVER_ID,
+	CASPER_TRANSPARENT_DRIVER_ID
 };
 
 /* END-driver id */
@@ -183,6 +185,12 @@ psa_status_t psa_driver_wrapper_get_key_buffer_size(
                     PSA_SUCCESS : PSA_ERROR_NOT_SUPPORTED );
             break;
 #endif /* PSA_CRYPTO_DRIVER_ELE_S4XX */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+                *key_buffer_size = caam_common_size_function(key_type, key_bits);
+                return ((*key_buffer_size != 0)? PSA_SUCCESS: PSA_ERROR_NOT_SUPPORTED);
+                break;
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
         default:
             (void)key_type;
             (void)key_bits;
@@ -315,6 +323,17 @@ psa_status_t psa_driver_wrapper_export_public_key(
                             data_size,
                             data_length
         ));
+#endif
+#if (defined(PSA_CRYPTO_DRIVER_CAAM))
+        case PSA_CRYPTO_CAAM_LOCATION:
+            return (caam_common_export_public_key(
+                attributes, 
+                key_buffer, 
+                key_buffer_size,
+                data,
+                data_size, 
+                data_length
+            ));
 #endif
 #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
         default:

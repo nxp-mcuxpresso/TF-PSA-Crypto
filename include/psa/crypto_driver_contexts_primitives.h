@@ -63,6 +63,10 @@
 #include "ele_s4xx_crypto_primitives.h"
 #endif
 
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+#include "caam_crypto_primitives.h"
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
+
 #if defined(PSA_CRYPTO_DRIVER_TEST)
 
 #if defined(MBEDTLS_TEST_LIBTESTDRIVER1) && \
@@ -153,6 +157,9 @@ typedef union {
 #endif
 #if defined(PSA_CRYPTO_DRIVER_SGI)
     mcux_sgi_hash_operation_t sgi_driver_ctx;
+#endif
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+    mcux_caam_hash_operation_t caam_driver_ctx;
 #endif
 } psa_driver_hash_context_t;
 

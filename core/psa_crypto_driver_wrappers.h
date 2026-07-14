@@ -34,17 +34,17 @@
 #if defined(MBEDTLS_PSA_CRYPTO_C)
 
 /* BEGIN-driver headers */
-/* Headers for mbedtls_test opaque driver */
+/* Headers for mbedtls_test driver */
 #if defined(PSA_CRYPTO_DRIVER_TEST)
 #include "test/drivers/test_driver.h"
 #endif
 
-/* Headers for mbedtls_test transparent driver */
+/* Headers for mbedtls_test driver */
 #if defined(PSA_CRYPTO_DRIVER_TEST)
 #include "test/drivers/test_driver.h"
 #endif
 
-/* Headers for p256 transparent driver */
+/* Headers for p256 driver */
 #if defined(MBEDTLS_PSA_P256M_DRIVER_ENABLED)
 #include "../drivers/p256-m/p256-m_driver_entrypoints.h"
 #endif
@@ -57,6 +57,12 @@
 /* Headers for pkc transparent driver */
 #if defined(PSA_CRYPTO_DRIVER_PKC)
 #include "pkc.h"
+#endif
+
+/* Headers for caam driver */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+#include "caam.h"
+
 #endif
 
 /* Headers for els_pkc opaque driver */
@@ -127,6 +133,8 @@ enum {
 	ELE_S4XX_TRANSPARENT_DRIVER_ID,
 	SGI_TRANSPARENT_DRIVER_ID,
 	PKC_TRANSPARENT_DRIVER_ID,
+	CAAM_OPAQUE_DRIVER_ID,
+	CAAM_TRANSPARENT_DRIVER_ID,
 	ELS_PKC_OPAQUE_DRIVER_ID,
 	ELS_PKC_TRANSPARENT_DRIVER_ID,
 	HASHCRYPT_TRANSPARENT_DRIVER_ID,
@@ -198,6 +206,11 @@ static inline psa_status_t psa_driver_wrapper_init( void )
     if (status != PSA_SUCCESS)
         return ( status );
 #endif
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+    status = caam_common_init();
+    if (status != PSA_SUCCESS)
+        return ( status );
+#endif
 #if defined(PSA_CRYPTO_DRIVER_HASHCRYPT)
     status = hashcrypt_common_init();
     if (status != PSA_SUCCESS)
@@ -235,6 +248,9 @@ static inline void psa_driver_wrapper_free( void )
 #if defined(PSA_CRYPTO_DRIVER_PKC)
     (void)psa_pkc_deinit();
 #endif
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+    (void)caam_common_free();
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_HASHCRYPT)
     (void)hashcrypt_common_free();
 #endif /* PSA_CRYPTO_DRIVER_HASHCRYPT */
@@ -329,6 +345,21 @@ static inline psa_status_t psa_driver_wrapper_sign_message(
                 return( status );
             break;
 #endif /* PSA_CRYPTO_DRIVER_ELS_PKC */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_asymmetric_sign_message(MCUX_PSA_CAAM_KEY_TYPE_NONE,
+                        attributes,
+                        key_buffer,
+                        key_buffer_size,
+                        alg,
+                        input,
+                        input_length,
+                        signature,
+                        signature_size,
+                        signature_length );
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+            break;
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
             return( psa_sign_message_builtin( attributes,
                                               key_buffer,
@@ -359,6 +390,22 @@ static inline psa_status_t psa_driver_wrapper_sign_message(
                 return( status );
             break;
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            status = caam_common_asymmetric_sign_message((mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE,
+                        attributes,
+                        key_buffer,
+                        key_buffer_size,
+                        alg,
+                        input,
+                        input_length,
+                        signature,
+                        signature_size,
+                        signature_length );
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+            break;
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             status = ele_s4xx_opaque_sign_message(
@@ -491,6 +538,22 @@ static inline psa_status_t psa_driver_wrapper_verify_message(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_ELS_PKC */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_asymmetric_verify_message(
+                        MCUX_PSA_CAAM_KEY_TYPE_NONE,
+                        attributes,
+                        key_buffer,
+                        key_buffer_size,
+                        alg,
+                        input,
+                        input_length,
+                        signature,
+                        signature_length );
+
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
             return( psa_verify_message_builtin( attributes,
                                                 key_buffer,
@@ -518,6 +581,23 @@ static inline psa_status_t psa_driver_wrapper_verify_message(
                 return( status );
             break;
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            return (caam_common_asymmetric_verify_message(
+                        (mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE,
+                        attributes,
+                        key_buffer,
+                        key_buffer_size,
+                        alg,
+                        input,
+                        input_length,
+                        signature,
+                        signature_length ) );
+            /* Below code is unreachable */
+//            if( status != PSA_ERROR_NOT_SUPPORTED )
+//                return( status );
+            break;
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             return( ele_s4xx_opaque_verify_message(
@@ -669,6 +749,20 @@ static inline psa_status_t psa_driver_wrapper_sign_hash(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_PKC */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_asymmetric_sign_hash(MCUX_PSA_CAAM_KEY_TYPE_NONE,
+                        attributes,
+                        key_buffer,
+                        key_buffer_size,
+                        alg,
+                        hash,
+                        hash_length,
+                        signature,
+                        signature_size,
+                        signature_length );
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_CASPER)
             if( PSA_KEY_TYPE_IS_ECC( psa_get_key_type(attributes) ) &&
                 PSA_ALG_IS_ECDSA(alg) &&
@@ -720,6 +814,18 @@ static inline psa_status_t psa_driver_wrapper_sign_hash(
                                                              signature_size,
                                                              signature_length ) );
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            return (caam_common_asymmetric_sign_hash((mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE, attributes,
+                                            key_buffer,
+                                            key_buffer_size,
+                                            alg,
+                                            hash,
+                                            hash_length,
+                                            signature,
+                                            signature_size,
+                                            signature_length ) );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             return( ele_s4xx_opaque_sign_hash( attributes,
@@ -860,6 +966,21 @@ static inline psa_status_t psa_driver_wrapper_verify_hash(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_PKC */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_asymmetric_verify_hash(
+                        MCUX_PSA_CAAM_KEY_TYPE_NONE,
+                         attributes,
+                         key_buffer,
+                         key_buffer_size,
+                         alg,
+                         hash,
+                         hash_length,
+                         signature,
+                         signature_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_CASPER)
             if( PSA_KEY_TYPE_IS_ECC( psa_get_key_type(attributes) ) &&
                 PSA_ALG_IS_ECDSA(alg) &&
@@ -909,6 +1030,18 @@ static inline psa_status_t psa_driver_wrapper_verify_hash(
                                                                signature,
                                                                signature_length ) );
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            return (caam_common_asymmetric_verify_hash( (mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE,
+                                                 attributes,
+                                                 key_buffer,
+                                                 key_buffer_size,
+                                                 alg,
+                                                 hash,
+                                                 hash_length,
+                                                 signature,
+                                                 signature_length ) );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             return( ele_s4xx_opaque_verify_hash( attributes,
@@ -1311,6 +1444,14 @@ static inline psa_status_t psa_driver_wrapper_generate_key(
                 if( status != PSA_ERROR_NOT_SUPPORTED )
                     break;
 #endif /* PSA_CRYPTO_DRIVER_PKC */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+                status = caam_common_generate_key(MCUX_PSA_CAAM_KEY_TYPE_NONE,
+                    attributes, key_buffer, key_buffer_size,
+                    key_buffer_length );
+                /* Declared with fallback == true */
+                if( status != PSA_ERROR_NOT_SUPPORTED )
+                    break;
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_CASPER) 
 #if defined(MBEDTLS_BIGNUM_C) && defined(MBEDTLS_ECP_C) && defined(PSA_WANT_KEY_TYPE_ECC_PUBLIC_KEY)
                 if( PSA_KEY_TYPE_IS_ECC( psa_get_key_type(attributes) ) &&
@@ -1348,6 +1489,12 @@ static inline psa_status_t psa_driver_wrapper_generate_key(
                 attributes, key_buffer, key_buffer_size, key_buffer_length );
             break;
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            status = caam_common_generate_key((mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE,
+                attributes, key_buffer, key_buffer_size, key_buffer_length );
+            break;
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
     case PSA_CRYPTO_ELE_S4XX_LOCATION:
             status = ele_s4xx_opaque_generate_key(
@@ -1785,6 +1932,23 @@ static inline psa_status_t psa_driver_wrapper_cipher_encrypt(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_SGI */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_cipher_encrypt(MCUX_PSA_CAAM_KEY_TYPE_NONE,
+                                         attributes,
+                                         key_buffer,
+                                         key_buffer_size,
+                                         alg,
+                                         iv,
+                                         iv_length,
+                                         input,
+                                         input_length,
+                                         output,
+                                         output_size,
+                                         output_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_HASHCRYPT)
             status = hashcrypt_cipher_encrypt( attributes,
                                         key_buffer,
@@ -1835,6 +1999,20 @@ static inline psa_status_t psa_driver_wrapper_cipher_encrypt(
                                                         output_size,
                                                         output_length ) );
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            return (caam_common_cipher_encrypt((mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE, attributes,
+                                         key_buffer,
+                                         key_buffer_size,
+                                         alg,
+                                         iv,
+                                         iv_length,
+                                         input,
+                                         input_length,
+                                         output,
+                                         output_size,
+                                         output_length ) );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             return (ele_s4xx_opaque_cipher_encrypt( attributes,
@@ -1993,6 +2171,21 @@ static inline psa_status_t psa_driver_wrapper_cipher_decrypt(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_SGI */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_cipher_decrypt(MCUX_PSA_CAAM_KEY_TYPE_NONE,
+                                         attributes,
+                                         key_buffer,
+                                         key_buffer_size,
+                                         alg,
+                                         input,
+                                         input_length,
+                                         output,
+                                         output_size,
+                                         output_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_HASHCRYPT)
             status = hashcrypt_cipher_decrypt( attributes,
                                         key_buffer,
@@ -2037,6 +2230,18 @@ static inline psa_status_t psa_driver_wrapper_cipher_decrypt(
                                                         output_size,
                                                         output_length ) );
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            return (caam_common_cipher_decrypt((mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE, attributes,
+                                                     key_buffer,
+                                                     key_buffer_size,
+                                                     alg,
+                                                     input,
+                                                     input_length,
+                                                     output,
+                                                     output_size,
+                                                     output_length ) );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
          case PSA_CRYPTO_ELE_S4XX_LOCATION:
            return ( ele_s4xx_opaque_cipher_decrypt( attributes,
@@ -2648,6 +2853,12 @@ static inline psa_status_t psa_driver_wrapper_hash_compute(
     if( status != PSA_ERROR_NOT_SUPPORTED )
         return( status );
 #endif /* PSA_CRYPTO_DRIVER_SGI */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+    status = caam_hash_compute(alg, input, input_length, hash, hash_size,
+                              hash_length);
+    if( status != PSA_ERROR_NOT_SUPPORTED )
+        return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_HASHCRYPT)
     status = hashcrypt_hash_compute(alg, input, input_length, hash, hash_size,
                               hash_length);
@@ -2726,6 +2937,14 @@ static inline psa_status_t psa_driver_wrapper_hash_setup(
     if( status != PSA_ERROR_NOT_SUPPORTED )
         return( status );
 #endif /* PSA_CRYPTO_DRIVER_SGI */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+    status = caam_hash_setup( &operation->ctx.caam_driver_ctx, alg );
+    if( status == PSA_SUCCESS )
+        operation->id = CAAM_TRANSPARENT_DRIVER_ID;
+
+    if( status != PSA_ERROR_NOT_SUPPORTED )
+        return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_HASHCRYPT)
     status = hashcrypt_hash_setup( &operation->ctx.hashcrypt_driver_ctx, alg );
     if( status == PSA_SUCCESS )
@@ -2799,6 +3018,12 @@ static inline psa_status_t psa_driver_wrapper_hash_clone(
             return( sgi_hash_clone( &source_operation->ctx.sgi_driver_ctx,
                                     &target_operation->ctx.sgi_driver_ctx ) );
 #endif
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case CAAM_TRANSPARENT_DRIVER_ID:
+            target_operation->id = CAAM_TRANSPARENT_DRIVER_ID;
+            return( caam_hash_clone( &source_operation->ctx.caam_driver_ctx,
+                                    &target_operation->ctx.caam_driver_ctx ) );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_HASHCRYPT)
         case HASHCRYPT_TRANSPARENT_DRIVER_ID:
             target_operation->id = HASHCRYPT_TRANSPARENT_DRIVER_ID;
@@ -2844,6 +3069,11 @@ static inline psa_status_t psa_driver_wrapper_hash_update(
             return( sgi_hash_update( &operation->ctx.sgi_driver_ctx,
                                      input, input_length ) );
 #endif /* PSA_CRYPTO_DRIVER_SGI */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case CAAM_TRANSPARENT_DRIVER_ID:
+            return( caam_hash_update( &operation->ctx.caam_driver_ctx,
+                                     input, input_length ) );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_CC3XX)
         case PSA_CRYPTO_CC3XX_DRIVER_ID:
             return( cc3xx_hash_update(
@@ -2903,6 +3133,11 @@ static inline psa_status_t psa_driver_wrapper_hash_finish(
             return( sgi_hash_finish( &operation->ctx.sgi_driver_ctx,
                                      hash, hash_size, hash_length ) );
 #endif /* PSA_CRYPTO_DRIVER_SGI */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case CAAM_TRANSPARENT_DRIVER_ID:
+            return( caam_hash_finish( &operation->ctx.caam_driver_ctx,
+                                     hash, hash_size, hash_length ) );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_HASHCRYPT)
         case HASHCRYPT_TRANSPARENT_DRIVER_ID:
             return( hashcrypt_hash_finish( &operation->ctx.hashcrypt_driver_ctx,
@@ -2949,6 +3184,10 @@ static inline psa_status_t psa_driver_wrapper_hash_abort(
         case SGI_TRANSPARENT_DRIVER_ID:
             return( sgi_hash_abort( &operation->ctx.sgi_driver_ctx ) );
 #endif /* PSA_CRYPTO_DRIVER_SGI */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case CAAM_TRANSPARENT_DRIVER_ID:
+            return( caam_hash_abort( &operation->ctx.caam_driver_ctx ) );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_HASHCRYPT)
         case HASHCRYPT_TRANSPARENT_DRIVER_ID:
             return( hashcrypt_hash_abort( &operation->ctx.hashcrypt_driver_ctx ) );
@@ -3174,6 +3413,18 @@ static inline psa_status_t psa_driver_wrapper_aead_encrypt(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_SGI */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_aead_encrypt(MCUX_PSA_CAAM_KEY_TYPE_NONE,
+                         attributes, key_buffer, key_buffer_size,
+                         alg,
+                         nonce, nonce_length,
+                         additional_data, additional_data_length,
+                         plaintext, plaintext_length,
+                         ciphertext, ciphertext_size, ciphertext_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
 
             /* Fell through, meaning no accelerator supports this operation */
@@ -3190,6 +3441,19 @@ static inline psa_status_t psa_driver_wrapper_aead_encrypt(
 #endif
 
         /* Add cases for opaque driver here */
+#if defined(PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT)
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            status = caam_common_aead_encrypt((mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE,
+                         attributes, key_buffer, key_buffer_size,
+                         alg,
+                         nonce, nonce_length,
+                         additional_data, additional_data_length,
+                         plaintext, plaintext_length,
+                         ciphertext, ciphertext_size, ciphertext_length );
+
+            return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
         case PSA_CRYPTO_ELS_PKC_LOCATION_S50_ENC_STORAGE_KEY:
         case PSA_CRYPTO_ELS_PKC_LOCATION_S50_ENC_STORAGE_DATA:
@@ -3218,7 +3482,7 @@ static inline psa_status_t psa_driver_wrapper_aead_encrypt(
 
             return( status );
 #endif /* PSA_CRYPTO_DRIVER_ELE_S4XX */
-
+#endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
         default:
             /* Key is declared with a lifetime not known to us */
             (void)status;
@@ -3303,6 +3567,19 @@ static inline psa_status_t psa_driver_wrapper_aead_decrypt(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_SGI */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_aead_decrypt(MCUX_PSA_CAAM_KEY_TYPE_NONE,
+                        attributes, key_buffer, key_buffer_size,
+                        alg,
+                        nonce, nonce_length,
+                        additional_data, additional_data_length,
+                        ciphertext, ciphertext_length,
+                        plaintext, plaintext_size, plaintext_length );
+
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
             status = els_pkc_transparent_aead_decrypt(
                         attributes, key_buffer, key_buffer_size,
@@ -3331,6 +3608,18 @@ static inline psa_status_t psa_driver_wrapper_aead_decrypt(
 #endif
 
         /* Add cases for opaque driver here */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            status = caam_common_aead_decrypt((mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE,
+                         attributes, key_buffer, key_buffer_size,
+                         alg,
+                         nonce, nonce_length,
+                         additional_data, additional_data_length,
+                         ciphertext, ciphertext_length,
+                         plaintext, plaintext_size, plaintext_length );
+
+            return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
         case PSA_CRYPTO_ELS_PKC_LOCATION_S50_ENC_STORAGE_KEY:
         case PSA_CRYPTO_ELS_PKC_LOCATION_S50_ENC_STORAGE_DATA:
@@ -4130,6 +4419,14 @@ static inline psa_status_t psa_driver_wrapper_mac_compute(
                 mac, mac_size, mac_length );
             return( status );
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            status = caam_common_mac_compute(
+                attributes, key_buffer, key_buffer_size, alg,
+                input, input_length,
+                mac, mac_size, mac_length );
+            return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             status = ele_s4xx_opaque_mac_compute(
@@ -4676,6 +4973,15 @@ static inline psa_status_t psa_driver_wrapper_asymmetric_encrypt(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_ELE_S4XX */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_asymmetric_encrypt(MCUX_PSA_CAAM_KEY_TYPE_NONE, attributes,
+                        key_buffer, key_buffer_size, alg, input, input_length,
+                        salt, salt_length, output, output_size,
+                        output_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_CC3XX)
             status = cc3xx_asymmetric_encrypt( attributes,
                                                key_buffer,
@@ -4704,6 +5010,13 @@ static inline psa_status_t psa_driver_wrapper_asymmetric_encrypt(
                         salt, salt_length, output, output_size, output_length )
                   );
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            return caam_common_asymmetric_encrypt((mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE, attributes,
+                        key_buffer, key_buffer_size, alg, input, input_length,
+                        salt, salt_length, output, output_size,
+                        output_length );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
 
         default:
@@ -4760,6 +5073,15 @@ static inline psa_status_t psa_driver_wrapper_asymmetric_decrypt(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_ELE_S4XX */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+            status = caam_common_asymmetric_decrypt(MCUX_PSA_CAAM_KEY_TYPE_NONE, attributes,
+                        key_buffer, key_buffer_size, alg, input, input_length,
+                        salt, salt_length, output, output_size,
+                        output_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #if defined(PSA_CRYPTO_DRIVER_CC3XX)
             status = cc3xx_asymmetric_decrypt( attributes,
                                                key_buffer,
@@ -4788,6 +5110,13 @@ static inline psa_status_t psa_driver_wrapper_asymmetric_decrypt(
                         salt, salt_length, output, output_size,
                         output_length ) );
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_CAAM)
+        case PSA_CRYPTO_CAAM_LOCATION:
+            return caam_common_asymmetric_decrypt((mcux_psa_caam_key_type_t)PSA_CRYPTO_DRIVER_CAAM_OPAQUE, attributes,
+                        key_buffer, key_buffer_size, alg, input, input_length,
+                        salt, salt_length, output, output_size,
+                        output_length );
+#endif /* PSA_CRYPTO_DRIVER_CAAM */
 #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
 
         default:
