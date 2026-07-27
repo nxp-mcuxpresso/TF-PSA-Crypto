@@ -62,7 +62,6 @@
 /* Headers for caam driver */
 #if defined(PSA_CRYPTO_DRIVER_CAAM)
 #include "caam.h"
-
 #endif
 
 /* Headers for els_pkc opaque driver */
@@ -73,6 +72,11 @@
 /* Headers for dcp transparent driver */
 #if defined(PSA_CRYPTO_DRIVER_DCP)
 #include "dcp.h"
+#endif
+
+/* Headers for ele_s2xx driver */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+#include "ele_s2xx.h"
 #endif
 
 /* Headers for ele_s4xx driver */
@@ -129,6 +133,8 @@ enum {
 #if defined(PSA_CRYPTO_DRIVER_CC3XX)
     PSA_CRYPTO_CC3XX_DRIVER_ID,
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+	ELE_S2XX_OPAQUE_DRIVER_ID,
+	ELE_S2XX_TRANSPARENT_DRIVER_ID,
 	ELE_S4XX_OPAQUE_DRIVER_ID,
 	ELE_S4XX_TRANSPARENT_DRIVER_ID,
 	SGI_TRANSPARENT_DRIVER_ID,
@@ -177,6 +183,11 @@ static inline psa_status_t psa_driver_wrapper_init( void )
     if (status != PSA_SUCCESS)
         return ( status );
 #endif /* PSA_CRYPTO_DRIVER_DCP */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+    status = ele_s2xx_transparent_init();
+    if (status != PSA_SUCCESS)
+        return ( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
     status = ele_s4xx_transparent_init();
     if (status != PSA_SUCCESS)
@@ -234,6 +245,9 @@ static inline void psa_driver_wrapper_free( void )
 #if defined(PSA_CRYPTO_DRIVER_DCP)
     (void)dcp_common_free();
 #endif /* PSA_CRYPTO_DRIVER_DCP */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+    (void)ele_s2xx_transparent_free();
+#endif
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
     (void)ele_s4xx_transparent_free();
     (void)ele_s4xx_opaque_free();
@@ -406,6 +420,23 @@ static inline psa_status_t psa_driver_wrapper_sign_message(
                 return( status );
             break;
 #endif /* PSA_CRYPTO_DRIVER_CAAM */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            status = ele_s2xx_opaque_sign_message(
+                        attributes,
+                        key_buffer,
+                        key_buffer_size,
+                        alg,
+                        input,
+                        input_length,
+                        signature,
+                        signature_size,
+                        signature_length );
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+            break;
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             status = ele_s4xx_opaque_sign_message(
@@ -598,6 +629,23 @@ static inline psa_status_t psa_driver_wrapper_verify_message(
 //                return( status );
             break;
 #endif /* PSA_CRYPTO_DRIVER_CAAM */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            return( ele_s2xx_opaque_verify_message(
+                        attributes,
+                        key_buffer,
+                        key_buffer_size,
+                        alg,
+                        input,
+                        input_length,
+                        signature,
+                        signature_length ) );
+            /* Below code is unreachable */
+//            if( status != PSA_ERROR_NOT_SUPPORTED )
+//                return( status );
+            break;
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             return( ele_s4xx_opaque_verify_message(
@@ -707,6 +755,20 @@ static inline psa_status_t psa_driver_wrapper_sign_hash(
                 return( status );
             }
 #endif /* MBEDTLS_PSA_P256M_DRIVER_ENABLED */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_sign_hash(
+                        attributes,
+                        key_buffer,
+                        key_buffer_size,
+                        alg,
+                        hash,
+                        hash_length,
+                        signature,
+                        signature_size,
+                        signature_length );
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
             status = ele_s4xx_transparent_sign_hash(
                         attributes,
@@ -826,6 +888,19 @@ static inline psa_status_t psa_driver_wrapper_sign_hash(
                                             signature_size,
                                             signature_length ) );
 #endif /* PSA_CRYPTO_DRIVER_CAAM */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            return( ele_s2xx_opaque_sign_hash( attributes,
+                                               key_buffer,
+                                               key_buffer_size,
+                                               alg,
+                                               hash,
+                                               hash_length,
+                                               signature,
+                                               signature_size,
+                                               signature_length ) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             return( ele_s4xx_opaque_sign_hash( attributes,
@@ -924,6 +999,20 @@ static inline psa_status_t psa_driver_wrapper_verify_hash(
                 return( status );
             }
 #endif /* MBEDTLS_PSA_P256M_DRIVER_ENABLED */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_verify_hash(
+                         attributes,
+                         key_buffer,
+                         key_buffer_size,
+                         alg,
+                         hash,
+                         hash_length,
+                         signature,
+                         signature_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
             status = ele_s4xx_transparent_verify_hash(
                          attributes,
@@ -1042,6 +1131,18 @@ static inline psa_status_t psa_driver_wrapper_verify_hash(
                                                  signature,
                                                  signature_length ) );
 #endif /* PSA_CRYPTO_DRIVER_CAAM */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            return( ele_s2xx_opaque_verify_hash( attributes,
+                                                 key_buffer,
+                                                 key_buffer_size,
+                                                 alg,
+                                                 hash,
+                                                 hash_length,
+                                                 signature,
+                                                 signature_length ) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             return( ele_s4xx_opaque_verify_hash( attributes,
@@ -1354,6 +1455,16 @@ static inline psa_status_t psa_driver_wrapper_get_key_buffer_size_from_key_data(
             return( ( *key_buffer_size != 0 ) ?
                     PSA_SUCCESS : PSA_ERROR_NOT_SUPPORTED );
 #endif /* PSA_CRYPTO_DRIVER_ELS_PKC */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+        case PSA_CRYPTO_LOCATION_S200_DATA_STORAGE:
+            *key_buffer_size = ele_s2xx_opaque_size_function( attributes,
+                                                 data,
+                                                 data_length);
+            return( ( *key_buffer_size != 0 ) ?
+                    PSA_SUCCESS : PSA_ERROR_NOT_SUPPORTED );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 
         default:
             (void)key_type;
@@ -1472,6 +1583,14 @@ static inline psa_status_t psa_driver_wrapper_generate_key(
                 }
 #endif /* MBEDTLS_ECP_C && MBEDTLS_BIGNUM_C && PSA_WANT_KEY_TYPE_ECC_PUBLIC_KEY */
 #endif /* PSA_CRYPTO_DRIVER_CASPER */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+                status = ele_s2xx_transparent_generate_key(
+                    attributes, key_buffer, key_buffer_size,
+                    key_buffer_length );
+                /* Declared with fallback == true */
+                if( status != PSA_ERROR_NOT_SUPPORTED )
+                    break;
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
             }
 #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
 
@@ -1495,6 +1614,12 @@ static inline psa_status_t psa_driver_wrapper_generate_key(
                 attributes, key_buffer, key_buffer_size, key_buffer_length );
             break;
 #endif /* PSA_CRYPTO_DRIVER_CAAM */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            status = ele_s2xx_opaque_generate_key(
+                attributes, key_buffer, key_buffer_size, key_buffer_length );
+            break;
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
     case PSA_CRYPTO_ELE_S4XX_LOCATION:
             status = ele_s4xx_opaque_generate_key(
@@ -1796,6 +1921,19 @@ static inline psa_status_t psa_driver_wrapper_copy_key(
         ));
 #endif /* PSA_CRYPTO_DRIVER_ELS_PKC */
 
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            return( ele_s2xx_opaque_copy_key
+            (attributes,
+                            source_key,
+                            source_key_length,
+                            target_key_buffer,
+                            target_key_buffer_size,
+                            target_key_buffer_length
+        ));
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
+
 #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
         default:
             (void)source_key;
@@ -1884,6 +2022,22 @@ static inline psa_status_t psa_driver_wrapper_cipher_encrypt(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_DCP */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_cipher_encrypt( attributes,
+                                         key_buffer,
+                                         key_buffer_size,
+                                         alg,
+                                         iv,
+                                         iv_length,
+                                         input,
+                                         input_length,
+                                         output,
+                                         output_size,
+                                         output_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)                           //NXP ELE --- BEGIN ---
             status = ele_s4xx_transparent_cipher_encrypt( attributes,
                                          key_buffer,
@@ -2013,6 +2167,21 @@ static inline psa_status_t psa_driver_wrapper_cipher_encrypt(
                                          output_size,
                                          output_length ) );
 #endif /* PSA_CRYPTO_DRIVER_CAAM */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            return ( ele_s2xx_opaque_cipher_encrypt( attributes,
+                                                     key_buffer,
+                                                     key_buffer_size,
+                                                     alg,
+                                                     iv,
+                                                     iv_length,
+                                                     input,
+                                                     input_length,
+                                                     output,
+                                                     output_size,
+                                                     output_length ) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             return (ele_s4xx_opaque_cipher_encrypt( attributes,
@@ -2129,6 +2298,20 @@ static inline psa_status_t psa_driver_wrapper_cipher_decrypt(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_DCP */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_cipher_decrypt( attributes,
+                                         key_buffer,
+                                         key_buffer_size,
+                                         alg,
+                                         input,
+                                         input_length,
+                                         output,
+                                         output_size,
+                                         output_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
             status = ele_s4xx_transparent_cipher_decrypt( attributes,
                                          key_buffer,
@@ -2242,6 +2425,19 @@ static inline psa_status_t psa_driver_wrapper_cipher_decrypt(
                                                      output_size,
                                                      output_length ) );
 #endif /* PSA_CRYPTO_DRIVER_CAAM */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+           return ( ele_s2xx_opaque_cipher_decrypt( attributes,
+                                                    key_buffer,
+                                                    key_buffer_size,
+                                                    alg,
+                                                    input,
+                                                    input_length,
+                                                    output,
+                                                    output_size,
+                                                    output_length ) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
          case PSA_CRYPTO_ELE_S4XX_LOCATION:
            return ( ele_s4xx_opaque_cipher_decrypt( attributes,
@@ -2835,6 +3031,12 @@ static inline psa_status_t psa_driver_wrapper_hash_compute(
     return( status );
 #endif /* defined(PSA_WANT_ALG_SHA_384) || defined(PSA_WANT_ALG_SHA_512) */
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+    status = ele_s2xx_transparent_hash_compute(alg, input, input_length, hash, hash_size,
+                              hash_length);
+    if( status != PSA_ERROR_NOT_SUPPORTED )
+        return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)                      //NXP ELE --- BEGIN ---
     status = ele_s4xx_transparent_hash_compute(alg, input, input_length, hash, hash_size,
                               hash_length);
@@ -2913,6 +3115,14 @@ static inline psa_status_t psa_driver_wrapper_hash_setup(
     return( status );
 #endif /* defined(PSA_WANT_ALG_SHA_384) || defined(PSA_WANT_ALG_SHA_512) */
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+    status = ele_s2xx_transparent_hash_setup( &operation->ctx.ele_driver_ctx, alg );
+    if( status == PSA_SUCCESS )
+        operation->id = ELE_S2XX_TRANSPARENT_DRIVER_ID;
+
+    if( status != PSA_ERROR_NOT_SUPPORTED )
+        return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
     status = ele_s4xx_transparent_hash_setup( &operation->ctx.ele_driver_ctx, alg );
     if( status == PSA_SUCCESS )
@@ -3000,6 +3210,12 @@ static inline psa_status_t psa_driver_wrapper_hash_clone(
 
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
 #endif /* PSA_CRYPTO_ACCELERATOR_DRIVER_PRESENT */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case ELE_S2XX_TRANSPARENT_DRIVER_ID:
+            target_operation->id = ELE_S2XX_TRANSPARENT_DRIVER_ID;
+            return( ele_s2xx_transparent_hash_clone( &source_operation->ctx.ele_driver_ctx,
+                                    &target_operation->ctx.ele_driver_ctx ) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case ELE_S4XX_TRANSPARENT_DRIVER_ID:
             target_operation->id = ELE_S4XX_TRANSPARENT_DRIVER_ID;
@@ -3053,6 +3269,11 @@ static inline psa_status_t psa_driver_wrapper_hash_update(
             return( mbedtls_test_transparent_hash_update(
                         &operation->ctx.test_driver_ctx,
                         input, input_length ) );
+#endif
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case ELE_S2XX_TRANSPARENT_DRIVER_ID:
+            return( ele_s2xx_transparent_hash_update( &operation->ctx.ele_driver_ctx,
+                                     input, input_length ) );
 #endif
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case ELE_S4XX_TRANSPARENT_DRIVER_ID:
@@ -3118,6 +3339,11 @@ static inline psa_status_t psa_driver_wrapper_hash_finish(
                         &operation->ctx.cc3xx_driver_ctx,
                         hash, hash_size, hash_length ) );
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case ELE_S2XX_TRANSPARENT_DRIVER_ID:
+            return( ele_s2xx_transparent_hash_finish( &operation->ctx.ele_driver_ctx,
+                                     hash, hash_size, hash_length ) );
+#endif
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case ELE_S4XX_TRANSPARENT_DRIVER_ID:
             return( ele_s4xx_transparent_hash_finish( &operation->ctx.ele_driver_ctx,
@@ -3172,6 +3398,10 @@ static inline psa_status_t psa_driver_wrapper_hash_abort(
             return( cc3xx_hash_abort(
                         &operation->ctx.cc3xx_driver_ctx ) );
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case ELE_S2XX_TRANSPARENT_DRIVER_ID:
+            return( ele_s2xx_transparent_hash_abort( &operation->ctx.ele_driver_ctx ) );
+#endif
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case ELE_S4XX_TRANSPARENT_DRIVER_ID:
             return( ele_s4xx_transparent_hash_abort( &operation->ctx.ele_driver_ctx ) );
@@ -3377,6 +3607,18 @@ static inline psa_status_t psa_driver_wrapper_aead_encrypt(
 
             return( status );
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_aead_encrypt(
+                         attributes, key_buffer, key_buffer_size,
+                         alg,
+                         nonce, nonce_length,
+                         additional_data, additional_data_length,
+                         plaintext, plaintext_length,
+                         ciphertext, ciphertext_size, ciphertext_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
             status = ele_s4xx_transparent_aead_encrypt(
                          attributes, key_buffer, key_buffer_size,
@@ -3470,6 +3712,19 @@ static inline psa_status_t psa_driver_wrapper_aead_encrypt(
 
             return( status );
 #endif /* PSA_CRYPTO_DRIVER_ELS_PKC */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            status = ele_s2xx_opaque_aead_encrypt(
+                         attributes, key_buffer, key_buffer_size,
+                         alg,
+                         nonce, nonce_length,
+                         additional_data, additional_data_length,
+                         plaintext, plaintext_length,
+                         ciphertext, ciphertext_size, ciphertext_length );
+
+            return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             status = ele_s4xx_opaque_aead_encrypt(
@@ -3542,6 +3797,18 @@ static inline psa_status_t psa_driver_wrapper_aead_decrypt(
 
             return( status );
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_aead_decrypt(
+                        attributes, key_buffer, key_buffer_size,
+                        alg,
+                        nonce, nonce_length,
+                        additional_data, additional_data_length,
+                        ciphertext, ciphertext_length,
+                        plaintext, plaintext_size, plaintext_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
             status = ele_s4xx_transparent_aead_decrypt(
                         attributes, key_buffer, key_buffer_size,
@@ -3636,6 +3903,19 @@ static inline psa_status_t psa_driver_wrapper_aead_decrypt(
 
             return( status );
 #endif /* PSA_CRYPTO_DRIVER_ELS_PKC */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            status = ele_s2xx_opaque_aead_decrypt(
+                         attributes, key_buffer, key_buffer_size,
+                         alg,
+                         nonce, nonce_length,
+                         additional_data, additional_data_length,
+                         ciphertext, ciphertext_length,
+                         plaintext, plaintext_size, plaintext_length );
+
+            return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             status = ele_s4xx_opaque_aead_decrypt(
@@ -4379,6 +4659,15 @@ static inline psa_status_t psa_driver_wrapper_mac_compute(
                 mac, mac_size, mac_length);
             return( status );
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_mac_compute(
+                attributes, key_buffer, key_buffer_size, alg,
+                input, input_length,
+                mac, mac_size, mac_length );
+            /* Declared with fallback == true */
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_SGI)
             status = sgi_mac_compute(
                 attributes, key_buffer, key_buffer_size, alg,
@@ -4427,6 +4716,15 @@ static inline psa_status_t psa_driver_wrapper_mac_compute(
                 mac, mac_size, mac_length );
             return( status );
 #endif /* PSA_CRYPTO_DRIVER_CAAM */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            status = ele_s2xx_opaque_mac_compute(
+                attributes, key_buffer, key_buffer_size, alg,
+                input, input_length,
+                mac, mac_size, mac_length );
+            return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELE_S4XX)
         case PSA_CRYPTO_ELE_S4XX_LOCATION:
             status = ele_s4xx_opaque_mac_compute(
@@ -4508,6 +4806,19 @@ static inline psa_status_t psa_driver_wrapper_mac_sign_setup(
             operation->id = PSA_CRYPTO_CC3XX_DRIVER_ID;
             return status;
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_mac_sign_setup(
+                &operation->ctx.transparent_ele_s2xx_driver_ctx,
+                attributes,
+                key_buffer, key_buffer_size,
+                alg );
+            /* Declared with fallback == true */
+            if( status == PSA_SUCCESS )
+                operation->id = ELE_S2XX_TRANSPARENT_DRIVER_ID;
+
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
             status = els_pkc_transparent_mac_sign_setup(
                 &operation->ctx.transparent_els_pkc_driver_ctx,
@@ -4638,6 +4949,19 @@ static inline psa_status_t psa_driver_wrapper_mac_verify_setup(
             operation->id = PSA_CRYPTO_CC3XX_DRIVER_ID;
             return status;
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_mac_verify_setup(
+                &operation->ctx.transparent_ele_s2xx_driver_ctx,
+                attributes,
+                key_buffer, key_buffer_size,
+                alg );
+            /* Declared with fallback == true */
+            if( status == PSA_SUCCESS )
+                operation->id = ELE_S2XX_TRANSPARENT_DRIVER_ID;
+
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
             status = els_pkc_transparent_mac_verify_setup(
                 &operation->ctx.transparent_els_pkc_driver_ctx,
@@ -4752,6 +5076,12 @@ static inline psa_status_t psa_driver_wrapper_mac_update(
         case PSA_CRYPTO_CC3XX_DRIVER_ID:
             return(cc3xx_mac_update(&operation->ctx.cc3xx_driver_ctx, input, input_length));
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case ELE_S2XX_TRANSPARENT_DRIVER_ID:
+            return( ele_s2xx_transparent_mac_update(
+                        &operation->ctx.transparent_ele_s2xx_driver_ctx,
+                        input, input_length ) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
         case ELS_PKC_TRANSPARENT_DRIVER_ID:
             return( els_pkc_transparent_mac_update(
@@ -4808,6 +5138,12 @@ static inline psa_status_t psa_driver_wrapper_mac_sign_finish(
             return(cc3xx_mac_sign_finish(&operation->ctx.cc3xx_driver_ctx,
                         mac, mac_size, mac_length));
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case ELE_S2XX_TRANSPARENT_DRIVER_ID:
+            return( ele_s2xx_transparent_mac_sign_finish(
+                        &operation->ctx.transparent_ele_s2xx_driver_ctx,
+                        mac, mac_size, mac_length ) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
         case ELS_PKC_TRANSPARENT_DRIVER_ID:
             return( els_pkc_transparent_mac_sign_finish(
@@ -4865,6 +5201,12 @@ static inline psa_status_t psa_driver_wrapper_mac_verify_finish(
                         &operation->ctx.cc3xx_driver_ctx,
                         mac, mac_length));
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case ELE_S2XX_TRANSPARENT_DRIVER_ID:
+            return( ele_s2xx_transparent_mac_verify_finish(
+                        &operation->ctx.transparent_ele_s2xx_driver_ctx,
+                        mac, mac_length ) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
         case ELS_PKC_TRANSPARENT_DRIVER_ID:
             return( els_pkc_transparent_mac_verify_finish(
@@ -4913,6 +5255,11 @@ static inline psa_status_t psa_driver_wrapper_mac_abort(
         case PSA_CRYPTO_CC3XX_DRIVER_ID:
             return(cc3xx_mac_abort(&operation->ctx.cc3xx_driver_ctx));
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case ELE_S2XX_TRANSPARENT_DRIVER_ID:
+            return( ele_s2xx_transparent_mac_abort(
+                        &operation->ctx.transparent_ele_s2xx_driver_ctx ) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
         case ELS_PKC_TRANSPARENT_DRIVER_ID:
             return( els_pkc_transparent_mac_abort(
@@ -5182,6 +5529,20 @@ static inline psa_status_t psa_driver_wrapper_key_agreement(
                                           alg );
             return( status );
 #endif /* PSA_CRYPTO_DRIVER_CC3XX */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+            status = ele_s2xx_transparent_key_agreement( attributes,
+                                          key_buffer,
+                                          key_buffer_size,
+                                          alg,
+                                          peer_key,
+                                          peer_key_length,
+                                          shared_secret,
+                                          shared_secret_size,
+                                          shared_secret_length);
+
+            if( status != PSA_ERROR_NOT_SUPPORTED )
+                return( status );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(MBEDTLS_PSA_P256M_DRIVER_ENABLED)
             if( PSA_KEY_TYPE_IS_ECC( psa_get_key_type(attributes) ) &&
                 PSA_ALG_IS_ECDH(alg) &&
@@ -5265,6 +5626,19 @@ static inline psa_status_t psa_driver_wrapper_key_agreement(
                         peer_key_length, shared_secret, shared_secret_size,
                         shared_secret_length ) );
 #endif /* PSA_CRYPTO_DRIVER_TEST */
+#if defined(PSA_CRYPTO_DRIVER_ELE_S2XX)
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE:
+        case PSA_CRYPTO_LOCATION_S200_KEY_STORAGE_NON_EL2GO:
+            return( ele_s2xx_opaque_key_agreement( attributes,
+                         key_buffer,
+                         key_buffer_size,
+                         alg,
+                         peer_key,
+                         peer_key_length,
+                         shared_secret,
+                         shared_secret_size,
+                         shared_secret_length) );
+#endif /* PSA_CRYPTO_DRIVER_ELE_S2XX */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
         case PSA_CRYPTO_ELS_PKC_LOCATION_S50_ENC_STORAGE_KEY:
         case PSA_CRYPTO_ELS_PKC_LOCATION_S50_ENC_STORAGE_DATA:
