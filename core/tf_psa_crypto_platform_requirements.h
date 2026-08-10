@@ -19,7 +19,10 @@
 #if !defined(__GNUC__) || !defined(__clang_major__)
 #ifndef __STDC_WANT_LIB_EXT1__
 /* Ask for the C11 gmtime_s() and memset_s() if available */
+/* picolibc has incomplete Annex K support - __errno_t/__rsize_t are not defined */
+#if !defined(__PICOLIBC__)
 #define __STDC_WANT_LIB_EXT1__ 1
+#endif
 #endif
 #endif /* !__GNUC__ || !__clang_major__ */
 
