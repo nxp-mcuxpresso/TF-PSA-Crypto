@@ -5561,6 +5561,7 @@ static inline psa_status_t psa_driver_wrapper_key_agreement(
                 if( status != PSA_ERROR_NOT_SUPPORTED)
                     return( status );
             }
+#endif /* MBEDTLS_PSA_P256M_DRIVER_ENABLED */
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
             status = els_pkc_transparent_key_agreement( attributes,
                                           key_buffer,
@@ -5575,7 +5576,6 @@ static inline psa_status_t psa_driver_wrapper_key_agreement(
             if( status != PSA_ERROR_NOT_SUPPORTED )
                 return( status );
 #endif /* PSA_CRYPTO_DRIVER_ELS_PKC */
-#endif /* MBEDTLS_PSA_P256M_DRIVER_ENABLED */
 #if defined(PSA_CRYPTO_DRIVER_PKC)
             status = pkc_key_agreement( attributes,
                                           key_buffer,
