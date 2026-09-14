@@ -2221,6 +2221,14 @@ static int is_hash_supported(psa_algorithm_t alg)
         case PSA_ALG_SHA_512:
             return 1;
 #endif
+#if defined(PSA_WANT_ALG_SHA_512_224)
+        case PSA_ALG_SHA_512_224:
+            return 1;
+#endif
+#if defined(PSA_WANT_ALG_SHA_512_256)
+        case PSA_ALG_SHA_512_256:
+            return 1;
+#endif
 #if defined(PSA_WANT_ALG_SHA3_224)
         case PSA_ALG_SHA3_224:
             return 1;
@@ -8111,7 +8119,7 @@ psa_status_t psa_key_derivation_key_agreement(psa_key_derivation_operation_t *op
     if (!PSA_ALG_IS_KEY_AGREEMENT(operation->alg)) {
         return PSA_ERROR_INVALID_ARGUMENT;
     }
-    status = psa_get_and_lock_transparent_key_slot_with_policy(
+    status = psa_get_and_lock_key_slot_with_policy(
         private_key, &slot, PSA_KEY_USAGE_DERIVE, operation->alg);
     if (status != PSA_SUCCESS) {
         return status;
@@ -8161,7 +8169,7 @@ psa_status_t psa_raw_key_agreement(psa_algorithm_t alg,
         status = PSA_ERROR_INVALID_ARGUMENT;
         goto exit;
     }
-    status = psa_get_and_lock_transparent_key_slot_with_policy(
+    status = psa_get_and_lock_key_slot_with_policy(
         private_key, &slot, PSA_KEY_USAGE_DERIVE, alg);
     if (status != PSA_SUCCESS) {
         goto exit;
