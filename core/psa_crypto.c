@@ -9191,7 +9191,62 @@ exit:
 /* PAKE */
 /****************************************************************/
 
+#if defined(PSA_USE_MCUX_SPAKE2P_DRIVER)
+/* NXP: mcux_psa_pake_ext.c (the SPAKE2+ extension) needs to call four of
+ * this file's private, static key-slot helpers -- psa_get_and_lock_key_slot
+ * _with_policy(), psa_start_key_creation(), psa_finish_key_creation() and
+ * psa_fail_key_creation(). Rather than making those four functions
+ * non-static, these thin forwarders give the extension external-linkage
+ * access to them without altering the helpers themselves. Defined outside
+ * the PSA_WANT_ALG_SOME_PAKE guard below so they are always available when
+ * the SPAKE2+ driver is enabled, independent of whether J-PAKE is also on.
+ * Declared in
+ * components/psa_crypto_driver/pake_ext/include/mcux_psa_pake_ext_core_rename.h,
+ * which also renames the psa_pake_* functions of the PSA_WANT_ALG_SOME_PAKE
+ * section below. */
+#include "mcux_psa_pake_ext_core_rename.h"
+
+psa_status_t mcux_psa_core_get_and_lock_key_slot_with_policy(
+    mbedtls_svc_key_id_t key,
+    psa_key_slot_t **p_slot,
+    psa_key_usage_t usage,
+    psa_algorithm_t alg)
+{
+    return psa_get_and_lock_key_slot_with_policy(key, p_slot, usage, alg);
+}
+
+psa_status_t mcux_psa_core_start_key_creation(
+    const psa_key_attributes_t *attributes,
+    psa_key_slot_t **p_slot)
+{
+    return psa_start_key_creation(attributes, p_slot);
+}
+
+psa_status_t mcux_psa_core_finish_key_creation(
+    psa_key_slot_t *slot,
+    mbedtls_svc_key_id_t *key)
+{
+    return psa_finish_key_creation(slot, key);
+}
+
+void mcux_psa_core_fail_key_creation(psa_key_slot_t *slot)
+{
+    psa_fail_key_creation(slot);
+}
+#endif /* PSA_USE_MCUX_SPAKE2P_DRIVER */
+
 #if defined(PSA_WANT_ALG_SOME_PAKE)
+/* NXP: when the SGI/PKC SPAKE2+ PAKE extension is built in, it supplies the
+ * public psa_pake_* functions defined further down in this file instead of
+ * tf-psa-crypto itself, so that SPAKE2+ (which this file's own PAKE
+ * implementation does not support) can run alongside, or instead of, J-PAKE.
+ * This header renames those functions (psa_pake_setup, psa_pake_output,
+ * etc. -- every occurrence from here to the matching
+ * "#endif / * PSA_WANT_ALG_SOME_PAKE * /" below) to mbedtls_psa_core_pake_*,
+ * so this file keeps its original, J-PAKE-only implementation under those
+ * names, with no other change, while the public names become available for
+ * mcux_psa_pake_ext.c to define instead. See
+ * components/psa_crypto_driver/pake_ext/include/mcux_psa_pake_ext_core_rename.h. */
 psa_status_t psa_crypto_driver_pake_get_password_len(
     const psa_crypto_driver_pake_inputs_t *inputs,
     size_t *password_len)
@@ -9898,6 +9953,19 @@ psa_status_t psa_pake_abort(
     return status;
 }
 #endif /* PSA_WANT_ALG_SOME_PAKE */
+
+#if defined(PSA_USE_MCUX_SPAKE2P_DRIVER)
+/* NXP: end of the psa_pake_* rename from mcux_psa_pake_ext_core_rename.h. */
+#undef psa_pake_setup
+#undef psa_pake_set_role
+#undef psa_pake_set_user
+#undef psa_pake_set_peer
+#undef psa_pake_set_context
+#undef psa_pake_output
+#undef psa_pake_input
+#undef psa_pake_get_shared_key
+#undef psa_pake_abort
+#endif /* PSA_USE_MCUX_SPAKE2P_DRIVER */
 
 /* Memory copying test hooks. These are called before input copy, after input
  * copy, before output copy and after output copy, respectively.

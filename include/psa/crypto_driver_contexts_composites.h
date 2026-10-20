@@ -212,12 +212,24 @@ typedef union {
     mbedtls_psa_verify_hash_interruptible_operation_t mbedtls_ctx;
 } psa_driver_verify_hash_interruptible_context_t;
 
+#if defined(PSA_USE_MCUX_SPAKE2P_DRIVER)
+/* NXP: pulls in only mcux_psa_pake_ext_ctx_t, which in turn pulls in only
+ * the SGI driver's own context type (mcux_psa_sgi_spake2p_ctx.h); neither
+ * depends on anything declared later in this file or in psa/crypto_extra.h,
+ * which this header is included from before. See
+ * components/psa_crypto_driver/pake_ext/include/mcux_psa_pake_ext_ctx.h. */
+#include "mcux_psa_pake_ext_ctx.h"
+#endif
+
 typedef union {
     unsigned dummy; /* Make sure this union is always non-empty */
     mbedtls_psa_pake_operation_t mbedtls_ctx;
 #if defined(PSA_CRYPTO_DRIVER_TEST)
     mbedtls_transparent_test_driver_pake_operation_t transparent_test_driver_ctx;
     mbedtls_opaque_test_driver_pake_operation_t opaque_test_driver_ctx;
+#endif
+#if defined(PSA_USE_MCUX_SPAKE2P_DRIVER)
+    mcux_psa_pake_ext_ctx_t mcux_spake2p_ctx;
 #endif
 } psa_driver_pake_context_t;
 
