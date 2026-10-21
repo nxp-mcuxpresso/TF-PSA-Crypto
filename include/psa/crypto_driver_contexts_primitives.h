@@ -196,7 +196,8 @@ typedef union {
     sgi_cipher_operation_t sgi_driver_ctx;
 #endif
 #if defined(PSA_CRYPTO_DRIVER_ELS_PKC)
-    els_pkc_transparent_cipher_operation_t els_pkc_driver_ctx;
+    els_pkc_transparent_cipher_operation_t transparent_els_pkc_driver_ctx;
+    els_pkc_opaque_cipher_operation_t opaque_els_pkc_driver_ctx;
 #endif
 #if defined(PSA_CRYPTO_DRIVER_ELE_HSEB)
     ele_hseb_transparent_cipher_operation_t transparent_ele_hseb_driver_ctx;
