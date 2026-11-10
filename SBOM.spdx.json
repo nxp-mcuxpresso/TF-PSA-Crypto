@@ -2,20 +2,20 @@
   "SPDXID": "SPDXRef-DOCUMENT",
   "spdxVersion": "SPDX-2.3",
   "creationInfo": {
-    "created": "2026-05-12T07:44:43Z",
+    "created": "2026-11-10T02:39:26Z",
     "creators": [
       "Organization: NXP"
     ],
-    "licenseListVersion": "3.26"
+    "licenseListVersion": "3.28"
   },
-  "name": "tf-psa-crypto-v26.06.00",
+  "name": "tf-psa-crypto-v26.12.00",
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://nxp.com/spdx/a96e9a7a-7131-45f6-b60a-8ab41fabe18e",
+  "documentNamespace": "https://nxp.com/spdx/a1a81e93-8df6-4e6c-aa8a-ff04e7ae7cc5",
   "packages": [
     {
-      "SPDXID": "SPDXRef-package-a96e9a7a-7131-45f6-b60a-8ab41fabe18e",
+      "SPDXID": "SPDXRef-package-a1a81e93-8df6-4e6c-aa8a-ff04e7ae7cc5",
       "name": "tf-psa-crypto",
-      "versionInfo": "v26.06.00",
+      "versionInfo": "v26.12.00",
       "licenseConcluded": "(Apache-2.0)",
       "licenseDeclared": "(Apache-2.0)",
       "downloadLocation": "https://github.com/nxp-mcuxpresso/tf-psa-crypto",
@@ -25,16 +25,27 @@
       "filesAnalyzed": false
     },
     {
-      "SPDXID": "SPDXRef-package-a96e9a7a-7131-45f6-b60a-8ab41fabe18e---5670bab2-d58d-405e-973f-a79d29c9c2b9",
+      "SPDXID": "SPDXRef-package-60191d93-939b-4790-a27e-a268ecaee21d",
       "name": "Mbed-TLS/TF-PSA-Crypto",
-      "versionInfo": "v1.1.0",
+      "versionInfo": "v1.2.0",
       "licenseConcluded": "Apache-2.0",
-      "licenseDeclared": "(Apache-2.0 AND GPL-2.0-only)",
-      "homepage": "https://github.com/Mbed-TLS/TF-PSA-Crypto",
+      "licenseDeclared": "(Apache-2.0 OR GPL-2.0-or-later)",
+      "homepage": "https://github.com/Mbed-TLS",
       "downloadLocation": "NOASSERTION",
       "originator": "Organization: Mbed-TLS/TF-PSA-Crypto",
       "supplier": "NOASSERTION",
-      "externalRefs": [],
+      "externalRefs": [
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:arm:tf-psa-crypto:1.2.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:mbed_tls:tf_psa_crypto:1.2.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        }
+      ],
       "filesAnalyzed": false
     }
   ],
@@ -42,12 +53,12 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-package-a96e9a7a-7131-45f6-b60a-8ab41fabe18e"
+      "relatedSpdxElement": "SPDXRef-package-a1a81e93-8df6-4e6c-aa8a-ff04e7ae7cc5"
     },
     {
-      "spdxElementId": "SPDXRef-package-a96e9a7a-7131-45f6-b60a-8ab41fabe18e",
+      "spdxElementId": "SPDXRef-package-a1a81e93-8df6-4e6c-aa8a-ff04e7ae7cc5",
       "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-package-a96e9a7a-7131-45f6-b60a-8ab41fabe18e---5670bab2-d58d-405e-973f-a79d29c9c2b9"
+      "relatedSpdxElement": "SPDXRef-package-60191d93-939b-4790-a27e-a268ecaee21d"
     }
   ]
 }
