@@ -9265,33 +9265,6 @@ exit:
  * section below. */
 #include "mcux_psa_pake_ext_core_rename.h"
 
-psa_status_t mcux_psa_core_get_and_lock_key_slot_with_policy(
-    mbedtls_svc_key_id_t key,
-    psa_key_slot_t **p_slot,
-    psa_key_usage_t usage,
-    psa_algorithm_t alg)
-{
-    return psa_get_and_lock_key_slot_with_policy(key, p_slot, usage, alg);
-}
-
-psa_status_t mcux_psa_core_start_key_creation(
-    const psa_key_attributes_t *attributes,
-    psa_key_slot_t **p_slot)
-{
-    return psa_start_key_creation(attributes, p_slot);
-}
-
-psa_status_t mcux_psa_core_finish_key_creation(
-    psa_key_slot_t *slot,
-    mbedtls_svc_key_id_t *key)
-{
-    return psa_finish_key_creation(slot, key);
-}
-
-void mcux_psa_core_fail_key_creation(psa_key_slot_t *slot)
-{
-    psa_fail_key_creation(slot);
-}
 #endif /* PSA_USE_MCUX_SPAKE2P_DRIVER */
 
 #if defined(PSA_WANT_ALG_SOME_PAKE)
